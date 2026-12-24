@@ -176,10 +176,10 @@
     const STORAGE_CFG = "sg_saas_cfg_v1";
     const STORAGE_TX = "sg_saas_tx_v1";
     const STORAGE_QUEUE = "sg_saas_queue_v1";
-    const STORAGE_INFO = "sg_saas_info_v1";
-    let config = JSON.parse(localStorage.getItem(STORAGE_CFG) || "{}");
+    const STORAGE_INFO = "sg_saas_info_v1";    
     let transactions = JSON.parse(localStorage.getItem(STORAGE_TX) || "[]");
     let offlineQueue = JSON.parse(localStorage.getItem(STORAGE_QUEUE) || "[]");
+    
     let clientInfo = JSON.parse(localStorage.getItem(STORAGE_INFO) || '{"nama_usaha":"SirGayo Jurnal SaaS","expired_date":"-","daftar_unit":["Utama"]}');
     let currentFilterUnit = "SEMUA";
     let editingTxId = null;
