@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>SirGayo Jurnal SaaS</title>
+  <link rel="manifest" href="./manifest.json" />
+  <style>
+    :root {
+      --primary: #0f172a;
+      --accent: #059669;
+      --danger: #dc2626;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #cbd5e1;
+    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 80px; }
+
+    .header {
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+      color: #fff;
+      padding: 16px;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.15);
+    }
+    .header-top { display: flex; justify-content: space-between; align-items: center; }
+    .brand-title { font-size: 1.05rem; font-weight: 700; margin: 0; }
+    .brand-sub { font-size: 0.75rem; color: #93c5fd; margin-top: 2px; }
+    .btn-icon {
+      background: rgba(255,255,255,0.15);
+      border: 1px solid rgba(255,255,255,0.25);
+      color: #fff;
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+
+    .status-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.75rem;
+      padding: 6px 16px;
+      background: #e2e8f0;
+      color: #334155;
+    }
+    .badge-online { color: #059669; font-weight: 700; }
+    .badge-offline { color: #dc2626; font-weight: 700; }
+
+    .container { max-width: 640px; margin: 0 auto; padding: 12px; }
+
+    .unit-tabs {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 8px;
+      margin-bottom: 10px;
+      scrollbar-width: none;
+    }
+    .unit-tabs::-webkit-scrollbar { display: none; }
+    .chip {
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #fff;
+      font-size: 0.8rem;
+      white-space: nowrap;
+      cursor: pointer;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .sum-card {
+      background: var(--card);
+      padding: 10px;
+      border-radius: 10px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+      border-top: 3px solid var(--primary);
+    }
+    .sum-card.in { border-top-color: var(--accent); }
+    .sum-card.out { border-top-color: var(--danger); }
+    .sum-label { font-size: 0.7rem; color: var(--muted); }
+    .sum-val { font-size: 0.88rem; font-weight: 700; margin-top: 4px; word-break: break-word; }
+
+    .card {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 14px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.07);
+    }
+    .card-title { font-size: 0.92rem; font-weight: 700; margin: 0 0 10px 0; display: flex; justify-content: space-between; align-items: center; }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+    .row-1 { margin-bottom: 8px; }
+    label { display: block; font-size: 0.73rem; font-weight: 600; color: var(--muted); margin-bottom: 3px; }
+    input, select {
+      width: 100%;
+      padding: 9px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.88rem;
+      background: #fff;
+      color: var(--text);
+    }
+    input:focus, select:focus { outline: none; border-color: #2563eb; }
+
+    .smart-box { display: flex; gap: 6px; }
+    .btn-voice {
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 0 14px;
+      font-weight: 600;
+      font-size: 0.82rem;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn-voice.listening { background: var(--danger); animation: pulse 1s infinite; }
+    @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.6; } 100% { opacity: 1; } }
+
+    .btn-submit {
+      width: 100%;
+      padding: 11px;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 4px;
+    }
+    .btn-cancel-edit {
+      width: 100%;
+      padding: 8px;
+      background: #64748b;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 6px;
+      display: none;
+    }
+
+    .tx-item {
+      border-bottom: 1px solid #e2e8f0;
+      padding: 10px 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+    .tx-item:last-child { border-bottom: none; }
+    .tx-meta { font-size: 0.72rem; color: var(--muted); }
+    .tx-desc { font-size: 0.88rem; font-weight: 600; margin: 2px 0; }
+    .tx-cat { display: inline-block; font-size: 0.7rem; background: #f1f5f9; padding: 2px 6px; border-radius: 4px; color: #475569; }
+    .tx-right { text-align: right; min-width: 110px; }
+    .tx-nom-in { font-weight: 700; color: var(--accent); font-size: 0.9rem; }
+    .tx-nom-out { font-weight: 700; color: var(--danger); font-size: 0.9rem; }
+    .tx-actions { margin-top: 5px; display: flex; gap: 4px; justify-content: flex-end; }
+    .btn-mini {
+      border: 1px solid var(--border);
+      background: #fff;
+      border-radius: 5px;
+      padding: 2px 6px;
+      font-size: 0.7rem;
+      cursor: pointer;
+    }
+    .lock-badge { font-size: 0.72rem; color: #94a3b8; }
+
+    .modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15,23,42,0.65);
+      z-index: 100;
+      padding: 16px;
+      align-items: center;
+      justify-content: center;
+    }
+    .modal.open { display: flex; }
+    .modal-content {
+      background: #fff;
+      width: 100%;
+      max-width: 440px;
+      border-radius: 14px;
+      padding: 18px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+    }
+    .alert-box {
+      background: #fef3c7;
+      border: 1px solid #f59e0b;
+      color: #92400e;
+      padding: 10px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      margin-bottom: 12px;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <div class="header-top">
+      <div>
+        <h1 class="brand-title" id="uiNamaUsaha">SirGayo Jurnal SaaS</h1>
+        <div class="brand-sub" id="uiLisensiInfo">Mode BYOD • Belum Terhubung</div>
+      </div>
+      <div style="display:flex; gap:6px;">
+        <button class="btn-icon" onclick="syncCloud(true)">🔄 Sync</button>
+        <button class="btn-icon" onclick="openSettings()">⚙️ Node</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="status-bar">
+    <span id="uiNetStatus" class="badge-online">● Online</span>
+    <span id="uiQueueStatus">Antrean Offline: 0</span>
+  </div>
+
+  <div class="container">
+    <div class="alert-box" id="uiSetupAlert">
+      ⚠️ Aplikasi belum terhubung ke Google Sheets Node Anda. Klik tombol <b>⚙️ Node</b> di kanan atas atau buka <b>Magic Link</b> dari administrator.
+    </div>
+
+    <div class="unit-tabs" id="uiUnitTabs">
+      <div class="chip active" onclick="selectUnitFilter('SEMUA')">Semua Unit</div>
+    </div>
+
+    <div class="summary-grid">
+      <div class="sum-card in">
+        <div class="sum-label">Pemasukan (+)</div>
+        <div class="sum-val" id="sumIn">Rp 0</div>
+      </div>
+      <div class="sum-card out">
+        <div class="sum-label">Pengeluaran (-)</div>
+        <div class="sum-val" id="sumOut">Rp 0</div>
+      </div>
+      <div class="sum-card">
+        <div class="sum-label">Saldo Bersih</div>
+        <div class="sum-val" id="sumNet">Rp 0</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span id="formHeaderTitle">📝 Catat Transaksi Baru</span>
+        <span id="editingIdBadge" style="font-size:0.75rem; color:#2563eb;"></span>
+      </div>
+
+      <div class="row-2">
+        <div>
+          <label>Tanggal</label>
+          <input type="date" id="inpTanggal" />
+        </div>
+        <div>
+          <label>Jenis Arus Kas</label>
+          <select id="inpJenis" onchange="autoDetectCategory()">
+            <option value="Keluar (-)">Keluar (-)</option>
+            <option value="Masuk (+)">Masuk (+)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="row-1">
+        <label>Unit Usaha / Cabang</label>
+        <select id="inpEntitas"></select>
+      </div>
+
+      <div class="row-1">
+        <label>⚡ Ketik Pintar (Contoh: "Beli kopi bubuk 150rb" atau "Omzet hari ini 2.5jt")</label>
+        <input type="text" id="inpKetikPintar" placeholder="Ketik cepat nominal & keterangan di sini..." oninput="parseSmartInput(this.value)" />
+      </div>
+
+      <div class="row-1">
+        <label>🎙️ Input Suara Pintar (Bahasa Indonesia)</label>
+        <div class="smart-box">
+          <input type="text" id="inpSuaraPreview" readonly placeholder="Tekan tombol Rekam lalu ucapkan transaksi..." />
+          <button type="button" class="btn-voice" id="btnVoice" onclick="startVoiceInput()">🎤 Rekam</button>
+        </div>
+      </div>
+
+      <div class="row-2">
+        <div>
+          <label>Nominal (Rp)</label>
+          <input type="number" id="inpNominal" placeholder="0" min="0" />
+        </div>
+        <div>
+          <label>Keterangan Detail</label>
+          <input type="text" id="inpKeterangan" placeholder="Uraian transaksi..." oninput="autoDetectCategory()" />
+        </div>
+      </div>
+
+      <div class="row-1">
+        <label>Kategori Akuntansi (SAK EMKM & ETAP)</label>
+        <select id="inpKategori">
