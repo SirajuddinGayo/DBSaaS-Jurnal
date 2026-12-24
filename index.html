@@ -131,3 +131,165 @@
             <option value="Beban Perlengkapan & ATK">Beban Perlengkapan & ATK</option>
             <option value="Beban Pemasaran & Promosi">Beban Pemasaran & Promosi</option>
             <option value="Beban Transportasi & BBM">Beban Transportasi & BBM</option>
+                        <option value="Beban Pemeliharaan & Perbaikan">Beban Pemeliharaan & Perbaikan</option>
+            <option value="Beban Operasional Lainnya" selected>Beban Operasional Lainnya</option>
+          </optgroup>
+          <optgroup label="4. Pos Neraca (Aset, Hutang & Modal)">
+            <option value="Pembelian Aset Tetap / Peralatan">Pembelian Aset Tetap / Peralatan (Aset)</option>
+            <option value="Setoran Modal Pemilik">Setoran Modal Pemilik (Ekuitas)</option>
+            <option value="Prive / Pengambilan Pemilik">Prive / Pengambilan Pemilik (Ekuitas)</option>
+            <option value="Penerimaan Pinjaman / Hutang">Penerimaan Pinjaman / Hutang (Kewajiban)</option>
+            <option value="Pembayaran Cicilan Hutang">Pembayaran Cicilan Hutang (Kewajiban)</option>
+          </optgroup>
+        </select>
+      </div>
+      <button type="button" class="btn-submit" id="btnSubmit" onclick="saveTransaction()">💾 Simpan Transaksi</button>
+      <button type="button" class="btn-cancel-edit" id="btnCancelEdit" onclick="resetForm()">✖ Batal Edit</button>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span>📋 Riwayat Terbaru (Maks. 100)</span><span style="font-size:0.73rem; color:var(--muted);" id="uiTotalCount">0 data</span></div>
+      <div id="uiHistoryList"><div style="text-align:center; color:var(--muted); font-size:0.85rem; padding:16px;">Belum ada data transaksi.</div></div>
+    </div>
+  </div>
+
+  <div class="modal" id="modalSettings">
+    <div class="modal-content">
+      <h3 style="margin-top:0;">⚙️ Koneksi Node Klien (BYOD)</h3>
+      <p style="font-size:0.78rem; color:var(--muted);">Data Anda tersimpan 100% di Google Sheets milik Anda sendiri. Masukkan URL Web App <code>ClientNode.gs</code> dan kredensial lisensi Anda.</p>
+      <div class="row-1"><label>URL Web App ClientNode.gs Anda</label><input type="url" id="cfgNodeUrl" placeholder="https://google.com" /></div>
+      <div class="row-2">
+        <div><label>Client ID</label><input type="text" id="cfgCid" placeholder="KLIEN01" /></div>
+        <div><label>Token Lisensi</label><input type="text" id="cfgToken" placeholder="SG-TOKEN-2026" /></div>
+      </div>
+      <div style="display:flex; gap:8px; margin-top:12px;">
+        <button type="button" class="btn-submit" style="margin:0;" onclick="saveSettings()">Simpan & Hubungkan</button>
+        <button type="button" class="btn-submit" style="margin:0; background:#64748b;" onclick="closeSettings()">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => { navigator.serviceWorker.register("./sw.js").catch(() => {}); });
+    }
+    const STORAGE_CFG = "sg_saas_cfg_v1";
+    const STORAGE_TX = "sg_saas_tx_v1";
+    const STORAGE_QUEUE = "sg_saas_queue_v1";
+    const STORAGE_INFO = "sg_saas_info_v1";
+    let config = JSON.parse(localStorage.getItem(STORAGE_CFG) || "{}");
+    let transactions = JSON.parse(localStorage.getItem(STORAGE_TX) || "[]");
+    let offlineQueue = JSON.parse(localStorage.getItem(STORAGE_QUEUE) || "[]");
+    let clientInfo = JSON.parse(localStorage.getItem(STORAGE_INFO) || '{"nama_usaha":"SirGayo Jurnal SaaS","expired_date":"-","daftar_unit":["Utama"]}');
+    let currentFilterUnit = "SEMUA";
+    let editingTxId = null;
+
+    window.addEventListener("DOMContentLoaded", () => {
+      document.getElementById("inpTanggal").value = getTodayISO();
+      handleMagicLink();
+      updateNetworkUI();
+      renderClientInfo();
+      renderAll();
+      if (config.nodeUrl && config.cid && config.token) {
+        document.getElementById("uiSetupAlert").style.display = "none";
+        syncCloud(false);
+      } else {
+        document.getElementById("uiSetupAlert").style.display = "block";
+      }
+    });
+    window.addEventListener("online", () => { updateNetworkUI(); flushOfflineQueue(); });
+    window.addEventListener("offline", updateNetworkUI);
+
+    function getTodayISO() {
+      const now = new Date();
+      return new Date(now - now.getTimezoneOffset() * 60000).toISOString().split("T")[0];
+    }
+    function handleMagicLink() {
+      const params = new URLSearchParams(window.location.search);
+      const urlParam = params.get("url");
+      const cidParam = params.get("cid");
+      const tokenParam = params.get("token");
+      if (urlParam && cidParam && tokenParam) {
+        config = { nodeUrl: urlParam.trim(), cid: cidParam.trim(), token: tokenParam.trim() };
+        localStorage.setItem(STORAGE_CFG, JSON.stringify(config));
+        window.history.replaceState({}, document.title, window.location.pathname);
+      }
+    }
+    function updateNetworkUI() {
+      const el = document.getElementById("uiNetStatus");
+      el.textContent = navigator.onLine ? "● Online" : "● Offline (Mode Pesawat)";
+      el.className = navigator.onLine ? "badge-online" : "badge-offline";
+      document.getElementById("uiQueueStatus").textContent = "Antrean Offline: " + offlineQueue.length;
+    }
+    function renderClientInfo() {
+      document.getElementById("uiNamaUsaha").textContent = clientInfo.nama_usaha || "SirGayo Jurnal SaaS";
+      const expText = clientInfo.expired_date && clientInfo.expired_date !== "-" ? "Aktif s.d. " + clientInfo.expired_date : "Mode BYOD";
+      document.getElementById("uiLisensiInfo").textContent = (config.cid || "Tamu") + " • " + expText;
+      const units = Array.isArray(clientInfo.daftar_unit) && clientInfo.daftar_unit.length > 0 ? clientInfo.daftar_unit : ["Utama"];
+      document.getElementById("inpEntitas").innerHTML = units.map(u => '<option value="' + escapeHtml(u) + '">' + escapeHtml(u) + '</option>').join("");
+      let tabsHtml = '<div class="chip ' + (currentFilterUnit === "SEMUA" ? "active" : "") + '" onclick="selectUnitFilter(\'SEMUA\')">Semua Unit</div>';
+      units.forEach(u => {
+        tabsHtml += '<div class="chip ' + (currentFilterUnit === u ? "active" : "") + '" onclick="selectUnitFilter(\'' + escapeHtml(u) + '\')">' + escapeHtml(u) + '</div>';
+      });
+      document.getElementById("uiUnitTabs").innerHTML = tabsHtml;
+    }
+    function selectUnitFilter(unit) { currentFilterUnit = unit; renderClientInfo(); renderAll(); }
+    function parseSmartInput(text) {
+      if (!text) return;
+      const lower = text.toLowerCase();
+      if (/\b(terima|omzet|jual|penjualan|masuk|dp|pelunasan|pendapatan)\b/.test(lower)) document.getElementById("inpJenis").value = "Masuk (+)";
+      else if (/\b(beli|bayar|keluar|gaji|sewa|listrik|bensin|bahan)\b/.test(lower)) document.getElementById("inpJenis").value = "Keluar (-)";
+      const numMatch = lower.match(/(\d+(?:[.,]\d+)?)\s*(jt|juta|rb|ribu|k)?\b/);
+      if (numMatch) {
+        let rawNum = parseFloat(numMatch[1].replace(",", "."));
+        const unit = numMatch[2] || "";
+        if (unit === "jt" || unit === "juta") rawNum *= 1000000;
+        else if (unit === "rb" || unit === "ribu" || unit === "k") rawNum *= 1000;
+        document.getElementById("inpNominal").value = Math.round(rawNum);
+      }
+      const cleanDesc = text.replace(/(\d+(?:[.,]\d+)?)\s*(jt|juta|rb|ribu|k)?/gi, "").replace(/\s+/g, " ").trim();
+      if (cleanDesc) document.getElementById("inpKeterangan").value = cleanDesc.charAt(0).toUpperCase() + cleanDesc.slice(1);
+      autoDetectCategory();
+    }
+    function startVoiceInput() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) { alert("Browser Anda tidak mendukung fitur Input Suara."); return; }
+      const recognition = new SpeechRecognition();
+      recognition.lang = "id-ID";
+      recognition.interimResults = false;
+      const btn = document.getElementById("btnVoice");
+      btn.classList.add("listening");
+      btn.textContent = "🛑 Mendengarkan...";
+      recognition.onresult = (event) => {
+        const transcript = event.results[0][0].transcript;
+        document.getElementById("inpSuaraPreview").value = transcript;
+        document.getElementById("inpKetikPintar").value = transcript;
+        parseSmartInput(transcript);
+      };
+      recognition.onerror = () => { btn.classList.remove("listening"); btn.textContent = "🎤 Rekam"; };
+      recognition.onend = () => { btn.classList.remove("listening"); btn.textContent = "🎤 Rekam"; };
+      recognition.start();
+    }
+    function autoDetectCategory() {
+      const jenis = document.getElementById("inpJenis").value;
+      const ket = document.getElementById("inpKeterangan").value.toLowerCase();
+      const sel = document.getElementById("inpKategori");
+      if (jenis === "Masuk (+)") {
+        if (/\b(modal|setor)\b/.test(ket)) sel.value = "Setoran Modal Pemilik";
+        else if (/\b(pinjam|hutang|kredit)\b/.test(ket)) sel.value = "Penerimaan Pinjaman / Hutang";
+        else sel.value = "Pendapatan Penjualan / Jasa";
+        return;
+      }
+      if (/\b(bahan|baku|stok|kulakan|tepung|kopi|ayam|ikan|kemasan|plastik)\b/.test(ket)) sel.value = "Pembelian Bahan Baku & Dagangan";
+      else if (/\b(gaji|upah|karyawan|kasbon|bonus)\b/.test(ket)) sel.value = "Beban Gaji & Upah Karyawan";
+      else if (/\b(sewa|kontrak|lapak|ruko)\b/.test(ket)) sel.value = "Beban Sewa Tempat";
+      else if (/\b(listrik|token|pln|air|pdam|wifi|internet|kuota)\b/.test(ket)) sel.value = "Beban Listrik, Air & Internet";
+      else if (/\b(bensin|pertalite|solar|parkir|ongkir|kurir|transport)\b/.test(ket)) sel.value = "Beban Transportasi & BBM";
+      else if (/\b(mesin|laptop|kulkas|etalase|renovasi|tanah|aset)\b/.test(ket)) sel.value = "Pembelian Aset Tetap / Peralatan";
+      else if (/\b(prive|pribadi|ambil)\b/.test(ket)) sel.value = "Prive / Pengambilan Pemilik";
+      else if (/\b(cicilan|angsuran|bayar hutang)\b/.test(ket)) sel.value = "Pembayaran Cicilan Hutang";
+      else sel.value = "Beban Operasional Lainnya";
+    }
+    async function saveTransaction() {
+      const tanggal = document.getElementById("inpTanggal").value;
+
