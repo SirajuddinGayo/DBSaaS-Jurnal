@@ -1,174 +1,3 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#0f172a" />
-  <title>SirGayo Jurnal SaaS</title>
-  <link rel="manifest" href="./manifest.json" />
-  <style>
-    :root {
-      --primary: #0f172a;
-      --accent: #059669;
-      --danger: #dc2626;
-      --bg: #f1f5f9;
-      --card: #ffffff;
-      --text: #1e293b;
-      --muted: #64748b;
-      --border: #cbd5e1;
-    }
-    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 80px; }
-    .header { background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%); color: #fff; padding: 16px; position: sticky; top: 0; z-index: 50; box-shadow: 0 2px 10px rgba(0,0,0,0.15); }
-    .header-top { display: flex; justify-content: space-between; align-items: center; }
-    .brand-title { font-size: 1.05rem; font-weight: 700; margin: 0; }
-    .brand-sub { font-size: 0.75rem; color: #93c5fd; margin-top: 2px; }
-    .btn-icon { background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.25); color: #fff; border-radius: 8px; padding: 6px 10px; font-size: 0.8rem; cursor: pointer; }
-    .status-bar { display: flex; justify-content: space-between; align-items: center; font-size: 0.75rem; padding: 6px 16px; background: #e2e8f0; color: #334155; }
-    .badge-online { color: #059669; font-weight: 700; }
-    .badge-offline { color: #dc2626; font-weight: 700; }
-    .container { max-width: 640px; margin: 0 auto; padding: 12px; }
-    .unit-tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 10px; scrollbar-width: none; }
-    .unit-tabs::-webkit-scrollbar { display: none; }
-    .chip { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border); background: #fff; font-size: 0.8rem; white-space: nowrap; cursor: pointer; font-weight: 600; color: var(--muted); }
-    .chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
-    .summary-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
-    .sum-card { background: var(--card); padding: 10px; border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); border-top: 3px solid var(--primary); }
-    .sum-card.in { border-top-color: var(--accent); }
-    .sum-card.out { border-top-color: var(--danger); }
-    .sum-label { font-size: 0.7rem; color: var(--muted); }
-    .sum-val { font-size: 0.88rem; font-weight: 700; margin-top: 4px; word-break: break-word; }
-    .card { background: var(--card); border-radius: 12px; padding: 14px; margin-bottom: 14px; box-shadow: 0 1px 4px rgba(0,0,0,0.07); }
-    .card-title { font-size: 0.92rem; font-weight: 700; margin: 0 0 10px 0; display: flex; justify-content: space-between; align-items: center; }
-    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
-    .row-1 { margin-bottom: 8px; }
-    label { display: block; font-size: 0.73rem; font-weight: 600; color: var(--muted); margin-bottom: 3px; }
-    input, select { width: 100%; padding: 9px 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 0.88rem; background: #fff; color: var(--text); }
-    input:focus, select:focus { outline: none; border-color: #2563eb; }
-    .smart-box { display: flex; gap: 6px; }
-    .btn-voice { background: #2563eb; color: #fff; border: none; border-radius: 8px; padding: 0 14px; font-weight: 600; font-size: 0.82rem; cursor: pointer; white-space: nowrap; }
-    .btn-voice.listening { background: var(--danger); animation: pulse 1s infinite; }
-    @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.6; } 100% { opacity: 1; } }
-    .btn-submit { width: 100%; padding: 11px; background: var(--accent); color: #fff; border: none; border-radius: 8px; font-size: 0.95rem; font-weight: 700; cursor: pointer; margin-top: 4px; }
-    .btn-cancel-edit { width: 100%; padding: 8px; background: #64748b; color: #fff; border: none; border-radius: 8px; font-size: 0.85rem; font-weight: 600; cursor: pointer; margin-top: 6px; display: none; }
-    .tx-item { border-bottom: 1px solid #e2e8f0; padding: 10px 0; display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
-    .tx-item:last-child { border-bottom: none; }
-    .tx-meta { font-size: 0.72rem; color: var(--muted); }
-    .tx-desc { font-size: 0.88rem; font-weight: 600; margin: 2px 0; }
-    .tx-cat { display: inline-block; font-size: 0.7rem; background: #f1f5f9; padding: 2px 6px; border-radius: 4px; color: #475569; }
-    .tx-right { text-align: right; min-width: 110px; }
-    .tx-nom-in { font-weight: 700; color: var(--accent); font-size: 0.9rem; }
-    .tx-nom-out { font-weight: 700; color: var(--danger); font-size: 0.9rem; }
-    .tx-actions { margin-top: 5px; display: flex; gap: 4px; justify-content: flex-end; }
-    .btn-mini { border: 1px solid var(--border); background: #fff; border-radius: 5px; padding: 2px 6px; font-size: 0.7rem; cursor: pointer; }
-    .lock-badge { font-size: 0.72rem; color: #94a3b8; }
-    .modal { display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.65); z-index: 100; padding: 16px; align-items: center; justify-content: center; }
-    .modal.open { display: flex; }
-    .modal-content { background: #fff; width: 100%; max-width: 440px; border-radius: 14px; padding: 18px; box-shadow: 0 10px 25px rgba(0,0,0,0.2); }
-    .alert-box { background: #fef3c7; border: 1px solid #f59e0b; color: #92400e; padding: 10px; border-radius: 8px; font-size: 0.8rem; margin-bottom: 12px; display: none; }
-  </style>
-</head>
-<body>
-  <div class="header">
-    <div class="header-top">
-      <div>
-        <h1 class="brand-title" id="uiNamaUsaha">SirGayo Jurnal SaaS</h1>
-        <div class="brand-sub" id="uiLisensiInfo">Mode BYOD • Belum Terhubung</div>
-      </div>
-      <div style="display:flex; gap:6px;">
-        <button class="btn-icon" onclick="syncCloud(true)">🔄 Sync</button>
-        <button class="btn-icon" onclick="openSettings()">⚙️ Node</button>
-      </div>
-    </div>
-  </div>
-  <div class="status-bar">
-    <span id="uiNetStatus" class="badge-online">● Online</span>
-    <span id="uiQueueStatus">Antrean Offline: 0</span>
-  </div>
-  <div class="container">
-    <div class="alert-box" id="uiSetupAlert">
-      ⚠️ Aplikasi belum terhubung ke Google Sheets Node Anda. Klik tombol <b>⚙️ Node</b> di kanan atas atau buka <b>Magic Link</b> dari administrator.
-    </div>
-    <div class="unit-tabs" id="uiUnitTabs">
-      <div class="chip active" onclick="selectUnitFilter('SEMUA')">Semua Unit</div>
-    </div>
-    <div class="summary-grid">
-      <div class="sum-card in"><div class="sum-label">Pemasukan (+)</div><div class="sum-val" id="sumIn">Rp 0</div></div>
-      <div class="sum-card out"><div class="sum-label">Pengeluaran (-)</div><div class="sum-val" id="sumOut">Rp 0</div></div>
-      <div class="sum-card"><div class="sum-label">Saldo Bersih</div><div class="sum-val" id="sumNet">Rp 0</div></div>
-    </div>
-    <div class="card">
-      <div class="card-title">
-        <span id="formHeaderTitle">📝 Catat Transaksi Baru</span>
-        <span id="editingIdBadge" style="font-size:0.75rem; color:#2563eb;"></span>
-      </div>
-      <div class="row-2">
-        <div><label>Tanggal</label><input type="date" id="inpTanggal" /></div>
-        <div><label>Jenis Arus Kas</label><select id="inpJenis" onchange="autoDetectCategory()"><option value="Keluar (-)">Keluar (-)</option><option value="Masuk (+)">Masuk (+)</option></select></div>
-      </div>
-      <div class="row-1"><label>Unit Usaha / Cabang</label><select id="inpEntitas"></select></div>
-      <div class="row-1"><label>⚡ Ketik Pintar (Contoh: "Beli kopi bubuk 150rb" atau "Omzet hari ini 2.5jt")</label><input type="text" id="inpKetikPintar" placeholder="Ketik cepat nominal & keterangan di sini..." oninput="parseSmartInput(this.value)" /></div>
-      <div class="row-1"><label>🎙️ Input Suara Pintar (Bahasa Indonesia)</label><div class="smart-box"><input type="text" id="inpSuaraPreview" readonly placeholder="Tekan tombol Rekam lalu ucapkan transaksi..." /><button type="button" class="btn-voice" id="btnVoice" onclick="startVoiceInput()">🎤 Rekam</button></div></div>
-      <div class="row-2">
-        <div><label>Nominal (Rp)</label><input type="number" id="inpNominal" placeholder="0" min="0" /></div>
-        <div><label>Keterangan Detail</label><input type="text" id="inpKeterangan" placeholder="Uraian transaksi..." oninput="autoDetectCategory()" /></div>
-      </div>
-      <div class="row-1">
-        <label>Kategori Akuntansi (SAK EMKM & ETAP)</label>
-        <select id="inpKategori">
-          <optgroup label="1. Pendapatan Usaha (Laba Rugi)">
-            <option value="Pendapatan Penjualan / Jasa">Pendapatan Penjualan / Jasa</option>
-            <option value="Pendapatan Lain-lain">Pendapatan Lain-lain</option>
-          </optgroup>
-          <optgroup label="2. Harga Pokok Penjualan / Bahan Baku">
-            <option value="Pembelian Bahan Baku & Dagangan">Pembelian Bahan Baku & Dagangan</option>
-            <option value="Biaya Kemasan & Pengiriman">Biaya Kemasan & Pengiriman</option>
-          </optgroup>
-          <optgroup label="3. Beban Operasional (Laba Rugi)">
-            <option value="Beban Gaji & Upah Karyawan">Beban Gaji & Upah Karyawan</option>
-            <option value="Beban Sewa Tempat">Beban Sewa Tempat</option>
-            <option value="Beban Listrik, Air & Internet">Beban Listrik, Air & Internet</option>
-            <option value="Beban Perlengkapan & ATK">Beban Perlengkapan & ATK</option>
-            <option value="Beban Pemasaran & Promosi">Beban Pemasaran & Promosi</option>
-            <option value="Beban Transportasi & BBM">Beban Transportasi & BBM</option>
-                        <option value="Beban Pemeliharaan & Perbaikan">Beban Pemeliharaan & Perbaikan</option>
-            <option value="Beban Operasional Lainnya" selected>Beban Operasional Lainnya</option>
-          </optgroup>
-          <optgroup label="4. Pos Neraca (Aset, Hutang & Modal)">
-            <option value="Pembelian Aset Tetap / Peralatan">Pembelian Aset Tetap / Peralatan (Aset)</option>
-            <option value="Setoran Modal Pemilik">Setoran Modal Pemilik (Ekuitas)</option>
-            <option value="Prive / Pengambilan Pemilik">Prive / Pengambilan Pemilik (Ekuitas)</option>
-            <option value="Penerimaan Pinjaman / Hutang">Penerimaan Pinjaman / Hutang (Kewajiban)</option>
-            <option value="Pembayaran Cicilan Hutang">Pembayaran Cicilan Hutang (Kewajiban)</option>
-          </optgroup>
-        </select>
-      </div>
-      <button type="button" class="btn-submit" id="btnSubmit" onclick="saveTransaction()">💾 Simpan Transaksi</button>
-      <button type="button" class="btn-cancel-edit" id="btnCancelEdit" onclick="resetForm()">✖ Batal Edit</button>
-    </div>
-
-    <div class="card">
-      <div class="card-title"><span>📋 Riwayat Terbaru (Maks. 100)</span><span style="font-size:0.73rem; color:var(--muted);" id="uiTotalCount">0 data</span></div>
-      <div id="uiHistoryList"><div style="text-align:center; color:var(--muted); font-size:0.85rem; padding:16px;">Belum ada data transaksi.</div></div>
-    </div>
-  </div>
-
-  <div class="modal" id="modalSettings">
-    <div class="modal-content">
-      <h3 style="margin-top:0;">⚙️ Koneksi Node Klien (BYOD)</h3>
-      <p style="font-size:0.78rem; color:var(--muted);">Data Anda tersimpan 100% di Google Sheets milik Anda sendiri. Masukkan URL Web App <code>ClientNode.gs</code> dan kredensial lisensi Anda.</p>
-      <div class="row-1"><label>URL Web App ClientNode.gs Anda</label><input type="url" id="cfgNodeUrl" placeholder="https://google.com" /></div>
-      <div class="row-2">
-        <div><label>Client ID</label><input type="text" id="cfgCid" placeholder="KLIEN01" /></div>
-        <div><label>Token Lisensi</label><input type="text" id="cfgToken" placeholder="SG-TOKEN-2026" /></div>
-      </div>
-      <div style="display:flex; gap:8px; margin-top:12px;">
-        <button type="button" class="btn-submit" style="margin:0;" onclick="saveSettings()">Simpan & Hubungkan</button>
-        <button type="button" class="btn-submit" style="margin:0; background:#64748b;" onclick="closeSettings()">Tutup</button>
-      </div>
-    </div>
-  </div>
-
   <script>
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => { navigator.serviceWorker.register("./sw.js").catch(() => {}); });
@@ -176,10 +5,11 @@
     const STORAGE_CFG = "sg_saas_cfg_v1";
     const STORAGE_TX = "sg_saas_tx_v1";
     const STORAGE_QUEUE = "sg_saas_queue_v1";
-    const STORAGE_INFO = "sg_saas_info_v1";    
-    let transactions = JSON.parse(localStorage.getItem(STORAGE_TX) || "[]");
-    let offlineQueue = JSON.parse(localStorage.getItem(STORAGE_QUEUE) || "[]");
-    
+    const STORAGE_INFO = "sg_saas_info_v1";
+
+    let config = JSON.parse(localStorage.getItem(STORAGE_CFG) || '{"nodeUrl":"","cid":"","token":""}');
+    let transactions = JSON.parse(localStorage.getItem(STORAGE_TX) || "null") || new Array();
+    let offlineQueue = JSON.parse(localStorage.getItem(STORAGE_QUEUE) || "null") || new Array();
     let clientInfo = JSON.parse(localStorage.getItem(STORAGE_INFO) || '{"nama_usaha":"SirGayo Jurnal SaaS","expired_date":"-","daftar_unit":["Utama"]}');
     let currentFilterUnit = "SEMUA";
     let editingTxId = null;
@@ -251,6 +81,7 @@
       if (cleanDesc) document.getElementById("inpKeterangan").value = cleanDesc.charAt(0).toUpperCase() + cleanDesc.slice(1);
       autoDetectCategory();
     }
+
     function startVoiceInput() {
       const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!SpeechRecognition) { alert("Browser Anda tidak mendukung fitur Input Suara."); return; }
@@ -270,6 +101,7 @@
       recognition.onend = () => { btn.classList.remove("listening"); btn.textContent = "🎤 Rekam"; };
       recognition.start();
     }
+
     function autoDetectCategory() {
       const jenis = document.getElementById("inpJenis").value;
       const ket = document.getElementById("inpKeterangan").value.toLowerCase();
@@ -290,6 +122,170 @@
       else if (/\b(cicilan|angsuran|bayar hutang)\b/.test(ket)) sel.value = "Pembayaran Cicilan Hutang";
       else sel.value = "Beban Operasional Lainnya";
     }
+
     async function saveTransaction() {
       const tanggal = document.getElementById("inpTanggal").value;
+      const jenis = document.getElementById("inpJenis").value;
+      const entitas = document.getElementById("inpEntitas").value || "Utama";
+      const nominal = parseFloat(document.getElementById("inpNominal").value);
+      const keterangan = document.getElementById("inpKeterangan").value.trim();
+      const kategori = document.getElementById("inpKategori").value;
 
+      if (!tanggal || !nominal || nominal <= 0 || !keterangan) {
+        alert("Lengkapi Tanggal, Nominal (> 0), dan Keterangan transaksi.");
+        return;
+      }
+
+      const isEdit = Boolean(editingTxId);
+      const txObj = {
+        id: isEdit ? editingTxId : "TX-" + Date.now(),
+        tanggal: tanggal,
+        entitas: entitas,
+        jenis: jenis,
+        kategori: kategori,
+        nominal: Math.round(nominal),
+        keterangan: keterangan
+      };
+
+      if (isEdit) {
+        const idx = transactions.findIndex(t => t.id === editingTxId);
+        if (idx !== -1) transactions[idx] = txObj;
+      } else {
+        transactions.unshift(txObj);
+      }
+
+      localStorage.setItem(STORAGE_TX, JSON.stringify(transactions));
+      resetForm();
+      renderAll();
+
+      const payload = {
+        action: isEdit ? "edit" : "add",
+        client_id: config.cid,
+        token: config.token,
+        data: txObj
+      };
+
+      if (config.nodeUrl && navigator.onLine) {
+        const ok = await postToNode(payload);
+        if (!ok) enqueueOffline(payload);
+      } else if (config.nodeUrl) {
+        enqueueOffline(payload);
+      }
+    }
+
+    async function deleteTransaction(id) {
+      if (!confirm("Hapus transaksi ini?")) return;
+      transactions = transactions.filter(t => t.id !== id);
+      localStorage.setItem(STORAGE_TX, JSON.stringify(transactions));
+      renderAll();
+
+      const payload = {
+        action: "delete",
+        client_id: config.cid,
+        token: config.token,
+        id: id
+      };
+
+      if (config.nodeUrl && navigator.onLine) {
+        const ok = await postToNode(payload);
+        if (!ok) enqueueOffline(payload);
+      } else if (config.nodeUrl) {
+        enqueueOffline(payload);
+      }
+    }
+
+    function editTransaction(id) {
+      const tx = transactions.find(t => t.id === id);
+      if (!tx) return;
+      editingTxId = id;
+      document.getElementById("inpTanggal").value = tx.tanggal;
+      document.getElementById("inpJenis").value = tx.jenis;
+      document.getElementById("inpEntitas").value = tx.entitas;
+      document.getElementById("inpNominal").value = tx.nominal;
+      document.getElementById("inpKeterangan").value = tx.keterangan;
+      document.getElementById("inpKategori").value = tx.kategori;
+      document.getElementById("formHeaderTitle").textContent = "✏️ Edit Transaksi";
+      document.getElementById("editingIdBadge").textContent = id;
+      document.getElementById("btnSubmit").textContent = "💾 Update Transaksi";
+      document.getElementById("btnCancelEdit").style.display = "block";
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function resetForm() {
+      editingTxId = null;
+      document.getElementById("inpKetikPintar").value = "";
+      document.getElementById("inpSuaraPreview").value = "";
+      document.getElementById("inpNominal").value = "";
+      document.getElementById("inpKeterangan").value = "";
+      document.getElementById("formHeaderTitle").textContent = "📝 Catat Transaksi Baru";
+      document.getElementById("editingIdBadge").textContent = "";
+      document.getElementById("btnSubmit").textContent = "💾 Simpan Transaksi";
+      document.getElementById("btnCancelEdit").style.display = "none";
+    }
+
+    function enqueueOffline(payload) {
+      offlineQueue.push(payload);
+      localStorage.setItem(STORAGE_QUEUE, JSON.stringify(offlineQueue));
+      updateNetworkUI();
+    }
+
+    async function flushOfflineQueue() {
+      if (!config.nodeUrl || !navigator.onLine || offlineQueue.length === 0) return;
+      const remaining = new Array();
+      for (const item of offlineQueue) {
+        const ok = await postToNode(item);
+        if (!ok) remaining.push(item);
+      }
+      offlineQueue = remaining;
+      localStorage.setItem(STORAGE_QUEUE, JSON.stringify(offlineQueue));
+      updateNetworkUI();
+    }
+
+    async function postToNode(payload) {
+      try {
+        const res = await fetch(config.nodeUrl, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(payload)
+        });
+        const json = await res.json();
+        return json.status === "success";
+      } catch (e) {
+        return false;
+      }
+    }
+
+    async function syncCloud(showAlert) {
+      if (!config.nodeUrl || !config.cid || !config.token) {
+        if (showAlert) alert("Konfigurasi Node belum diisi. Buka menu ⚙️ Node atau klik Magic Link.");
+        return;
+      }
+      if (!navigator.onLine) {
+        if (showAlert) alert("Perangkat sedang offline. Data akan otomatis disinkronkan saat online.");
+        return;
+      }
+      await flushOfflineQueue();
+      try {
+        const url = config.nodeUrl + "?client_id=" + encodeURIComponent(config.cid) + "&token=" + encodeURIComponent(config.token);
+        const res = await fetch(url);
+        const json = await res.json();
+        if (json.status === "success") {
+          if (json.client_info) {
+            let unitsArr = new Array("Utama");
+            if (Array.isArray(json.client_info.daftar_unit)) {
+              unitsArr = json.client_info.daftar_unit;
+            } else if (typeof json.client_info.daftar_unit === "string") {
+              unitsArr = json.client_info.daftar_unit.split(",").map(s => s.trim()).filter(Boolean);
+            }
+            clientInfo = {
+              nama_usaha: json.client_info.nama_usaha || config.cid,
+              expired_date: json.client_info.expired_date || "-",
+              daftar_unit: unitsArr
+            };
+            localStorage.setItem(STORAGE_INFO, JSON.stringify(clientInfo));
+          }
+          if (Array.isArray(json.transaksi)) {
+            transactions = json.transaksi;
+            localStorage.setItem(STORAGE_TX, JSON.stringify(transactions));
+          }
+          document.getElementById("uiSetupAlert").style.display = "none";
