@@ -535,7 +535,6 @@
       showToast("✅ Pengaturan Node disimpan!");
       if (config.nodeUrl) syncCloud(true);
     }
-
     function renderUnits() {
       var select = document.getElementById("inpEntitas");
       var tabs = document.getElementById("uiUnitTabs");
@@ -792,4 +791,138 @@
 
     function resetForm() {
       document.getElementById("inpKetikPintar").value = "";
+      document.getElementById("inpSuaraPreview").value = "";
+      document.getElementById("inpNominal").value = "";
+      document.getElementById("inpKeterangan").value = "";
+      setTodayDate();
+    }
+
+    function formatRupiah(num) {
+      return "Rp " + Number(num || 0).toLocaleString("id-ID");
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function escapeJs(str) {
+      return String(str || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+    }
+
+    function renderAll() {
+      updateHeaderUI();
+
+      var filtered = currentFilterUnit === "SEMUA"
+        ? transactions
+        : transactions.filter(function(t) { return t.entitas === currentFilterUnit; });
+
+      var totalIn = 0;
+      var totalOut = 0;
+
+      filtered.forEach(function(t) {
+        if (t.jenis === "Masuk (+)") totalIn += Number(t.nominal || 0);
+        else totalOut += Number(t.nominal || 0);
+      });
+
+      document.getElementById("sumIn").textContent = formatRupiah(totalIn);
+      document.getElementById("sumOut").textContent = formatRupiah(totalOut);
+      document.getElementById("sumNet").textContent = formatRupiah(totalIn - totalOut);
+
+      var pendingCount = transactions.filter(function(t) { return !t.synced; }).length;
+      document.getElementById("uiQueueStatus").textContent = "Antrean Offline: " + pendingCount;
+
+      var listContainer = document.getElementById("txListContainer");
+      var sliced = filtered.slice(0, 100);
+      document.getElementById("txCountBadge").textContent = filtered.length + " data";
+
+      if (sliced.length === 0) {
+        listContainer.innerHTML = '<div style="text-align:center; color:var(--muted); font-size:0.85rem; padding:16px 0;">Belum ada data transaksi.</div>';
+        return;
+      }
+
+      listContainer.innerHTML = sliced.map(function(t) {
+        var isMasuk = t.jenis === "Masuk (+)";
+        var nomClass = isMasuk ? "tx-nom-in" : "tx-nom-out";
+        var sign = isMasuk ? "+" : "-";
+        var syncHtml = t.synced
+          ? '<span class="sync-badge synced">✓ Cloud</span>'
+          : '<span class="sync-badge pending">⏳ Lokal</span>';
+
+        return '<div class="tx-item">' +
+          '<div>' +
+            '<div class="tx-meta">' + escapeHtml(t.tanggal) + ' • <b>' + escapeHtml(t.entitas) + '</b> ' + syncHtml + '</div>' +
+            '<div class="tx-desc">' + escapeHtml(t.keterangan) + '</div>' +
+            '<span class="tx-cat">' + escapeHtml(t.kategori) + '</span>' +
+          '</div>' +
+          '<div class="tx-right">' +
+            '<div class="' + nomClass + '">' + sign + ' ' + formatRupiah(t.nominal) + '</div>' +
+            '<div class="tx-actions">' +
+              '<button type="button" class="btn-mini" onclick="editTransaction(\'' + escapeJs(t.id) + '\')">✏️ Edit</button>' +
+              '<button type="button" class="btn-mini" onclick="deleteTransaction(\'' + escapeJs(t.id) + '\')">🗑️</button>' +
+            '</div>' +
+          '</div>' +
+        '</div>';
+      }).join("");
+    }
+
+    async function syncCloud(manualTrigger) {
+      if (!config.nodeUrl) {
+        if (manualTrigger) {
+          alert("URL Web App ClientNode.gs belum diisi. Silakan atur di menu ⚙️ Node.");
+          openSettings();
+        }
+        return;
+      }
+
+      if (!navigator.onLine) {
+        if (manualTrigger) showToast("⚠️ Anda sedang offline. Data aman di antrean lokal.");
+        return;
+      }
+
+      var unsynced = transactions.filter(function(t) { return !t.synced; });
+      if (unsynced.length === 0) {
+        if (manualTrigger) showToast("✅ Semua data sudah tersinkronisasi!");
+        return;
+      }
+
+      if (manualTrigger) showToast("🔄 Mengirim " + unsynced.length + " data ke Cloud...");
+
+      try {
+        var payload = {
+          action: "sync_batch",
+          client_id: config.clientId,
+          token: config.token,
+          transactions: unsynced
+        };
+
+        var response = await fetch(config.nodeUrl, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(payload)
+        });
+
+        var result = await response.json();
+        if (result && (result.status === "success" || result.ok === true)) {
+          var syncedIds = new Set(unsynced.map(function(u) { return u.id; }));
+          transactions = transactions.map(function(t) {
+            return syncedIds.has(t.id) ? Object.assign({}, t, { synced: true }) : t;
+          });
+          persistTransactions();
+          renderAll();
+          showToast("✅ Sinkronisasi Cloud berhasil!");
+        } else {
+          if (manualTrigger) alert("Gagal sinkronisasi: " + (result.message || "Respon server tidak valid."));
+        }
+      } catch (err) {
+        console.error("Sync error:", err);
+        if (manualTrigger) alert("Koneksi ke Node gagal. Pastikan URL Web App benar dan di-deploy sebagai 'Anyone'.");
+      }
+    }
+  </script>
+</body>
+</html>
 
