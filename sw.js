@@ -1,4 +1,4 @@
-const CACHE_NAME = "sirgayo-jurnal-saas-v2";
+const CACHE_NAME = "sirgayo-jurnal-saas-v3";
 const ASSETS = [
   "./",
   "./index.html",
@@ -22,9 +22,15 @@ self.addEventListener("activate", (event) => {
 });
 
 self.addEventListener("fetch", (event) => {
-  if (event.request.url.includes("https://google.com")) {
+  const url = event.request.url;
+  if (
+    event.request.method !== "GET" ||
+    url.indexOf("script.google.com") !== -1 ||
+    url.indexOf("script.googleusercontent.com") !== -1
+  ) {
     return;
   }
+
   event.respondWith(
     caches.match(event.request).then((cached) => {
       return cached || fetch(event.request).then((res) => {
